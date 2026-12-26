@@ -441,6 +441,8 @@
     var arme = G.mondeActuel().tresor, neuve = DT.Save.data.armes.indexOf(arme) < 0 && G.course.tresors.indexOf(arme) < 0;
     G.course.stats.pieces += C.pieces.tresor * (G.effets.double > 0 ? 2 : 1); G.course.stats.armes++; if (G.course.tresors.indexOf(arme) < 0) G.course.tresors.push(arme);
     donnerArme(arme, true); emettre('tresor', { arme: arme, neuve: neuve });
-    G.niveau++; G.course.monde = G.niveau; G.course.mondeMax = Math.max(G.course.mondeMax, Math.min(G.niveau, C.mondes.length - 1)); G.joueur.vie = Math.min(G.joueur.vieMax, G.joueur.vie + 50); G.joueur.grenades = Math.min(J.grenadesMax, G.joueur.grenades + 2); verser(); entrerMonde(false);
+    G.niveau++; G.course.monde = G.niveau; G.course.mondeMax = Math.max(G.course.mondeMax, Math.min(G.niveau, C.mondes.length - 1)); G.joueur.vie = Math.min(G.joueur.vieMax, G.joueur.vie + 50); G.joueur.grenades = Math.min(J.grenadesMax, G.joueur.grenades + 2);
+    DT.Save.data.monde = Math.min(G.niveau, C.mondes.length - 1);   // la prochaine partie repart du monde atteint
+    verser(); entrerMonde(false);
   }
 })();

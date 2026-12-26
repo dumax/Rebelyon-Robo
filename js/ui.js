@@ -255,7 +255,7 @@
     G.sur('pause', function () { $('decompte').classList.remove('visible'); montrer('pause'); A.musique(G.mondeActuel(), 'calme'); });
     G.sur('decompte', function (s) { var e = $('decompte'); if (!verrou) { voulu = 0; verrouiller(); } if (s === 0) { e.textContent = 'GO'; A.jouer('go'); mus(); setTimeout(function () { e.classList.remove('visible'); }, 450); } else { e.textContent = s; A.jouer('bip'); } e.classList.remove('visible'); void e.offsetWidth; e.classList.add('visible'); });
     G.sur('chute', function () { A.jouer('defaite'); A.silence(); deverrouiller(); vibrer([80, 60, 160]); setTimeout(function () { if (G.etat === 'chute' && !ecran) { if (G.course.continuee) G.terminer(); else montrer('continuer'); } }, 1100); });
-    G.sur('fin', function () { montrer('fin'); pile = []; A.musique(G.mondeActuel(), 'calme'); });
+    G.sur('fin', function () { texte('b-rejouer', 'Rejouer le monde ' + (S.data.monde + 1)); montrer('fin'); pile = []; A.musique(G.mondeActuel(), 'calme'); });
     G.sur('quitter', function () { montrer('accueil'); pile = []; A.musique(C.mondes[S.data.monde], 'calme'); });
     G.sur('mission', function (m) { toast('Mission accomplie : ' + m.texte + ' (+' + m.prix + ' $)', '#4ade80'); A.jouer('bonus'); });
     G.sur('boss', function (b) { annonce(b.nom, 'Vise la tête ou le cœur lumineux', G.mondeActuel().boss.lueur, 1.7); A.jouer('sirene'); mus(); });
