@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>DEFANS TÈ: REBELYON ROBO</title>
+<meta name="claude:search" content="Jeu de guerre 3D en français : jeu de tir à la première personne (FPS). Un soldat et son escouade affrontent des vagues de robots dans quatre mondes, évitent les projectiles, ramassent des armes et battent un boss mécanique. Au doigt, à la souris et au clavier, ou à la manette.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Jeu de tir 3D à la première personne : évite les projectiles, ramasse des armes et arrête la rébellion des robots.">
+<meta name="theme-color" content="#0b1118">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-ecran="accueil">
+<canvas id="jeu"></canvas>
+<canvas id="surimpression"></canvas>
+<div id="voile"></div>
+<div id="zone" aria-label="Zone de jeu"></div>
+
+<!-- Affichage en jeu -->
+<div id="hud">
+  <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
+  <canvas id="radar" width="220" height="220" aria-hidden="true"></canvas>
+  <div id="h-centre"><div id="h-vague"><span id="t-vague"></span></div><div id="h-boss"><strong id="t-boss"></strong><div class="barre boss"><i id="j-boss"></i></div></div></div>
+  <div id="h-etat"><div class="vie"><i id="j-vie"></i><span id="t-vie">100</span></div>
+    <div class="infos"><strong id="t-score">0</strong><em id="t-combo">x1</em><span id="t-dollars" class="or">0 $</span></div><div id="effets"></div></div>
+  <div id="gilet" aria-label="Gilet pare-balles"><svg viewBox="0 0 64 76"><path id="g-fond" d="M10 3h11c2 8 20 8 22 0h11l2 22 5 7v41H3V32l5-7z"/><clipPath id="g-clip"><rect id="g-niveau" x="0" y="0" width="64" height="76"/></clipPath><path clip-path="url(#g-clip)" fill="#f4f4f0" d="M10 3h11c2 8 20 8 22 0h11l2 22 5 7v41H3V32l5-7z"/><path d="M4 40h56M4 54h56M22 40v33M42 40v33M17 26h30v10H17z" fill="none" stroke="#55584f" stroke-width="2"/></svg></div>
+  <div id="manche"><i></i><b></b></div>
+  <div id="boutons">
+    <button class="rond" id="b-grenade" data-k="G" aria-label="Grenade"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 9h9v6h-9z"/><path d="M29 10l8 4 2 11" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="34" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 16c8 0 13 6 12 14S30 43 23 43 11 37 12 29s5-13 12-13z"/><path d="M14 24h22M12 31h24M15 38h18M19 17l-1 25M25 16v27M31 18l-1 23" stroke="#1c1d1b" stroke-width="1.7" fill="none"/></svg><span id="t-gren">3</span></button>
+    <button class="rond" id="b-changer" data-k="Q" aria-label="Changer d'arme"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 25h13l3-3h17v5H29l-2 4h-4l-1-3h-6l-3 6H8l2-6H7z"/><path d="M9 17C13 8 27 4 37 11l3-4 2 12-12-1 4-3C27 10 18 12 14 18z"/><path d="M39 32c-4 9-18 13-28 6l-3 4-2-12 12 1-4 3c7 5 16 3 20-3z"/></svg></button>
+    <button class="rond" id="b-recharger" data-k="R" aria-label="Recharger"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 42V22c0-6 3-10 5-14 2 4 5 8 5 14v20z"/><path d="M10 40h14v4H10z"/><path d="M36 6L26 24h7l-4 18 13-23h-8z"/></svg></button>
+    <button class="rond" id="b-viser" data-k="Clic droit" aria-label="Viser"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="24" r="16"/><path d="M24 3v18M24 27v18M3 24h18M27 24h18"/></g><circle cx="24" cy="24" r="1.8"/></svg></button>
+    <button class="rond" id="b-tir" data-k="Clic" aria-label="Tirer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8c7 2 13 7 17 14l7 11-9 6-8-11C12 21 10 14 10 8z"/><path d="M26 41l10-7 3 4-10 7z"/><path d="M40 12l-6 9 9-4zM6 31l9-1-7 5zM41 25l-6 3 7 3z"/></svg></button>
+    <button class="rond" id="b-accroupir" data-k="C" aria-label="S'accroupir"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="29" cy="9" r="5"/><path d="M8 15h15l7-1c4 0 6 3 6 7v9l-6 1 5 8 1 6h-7l-2-6-6-7 1-7-5 3-2 9 3 3-1 4H8l3-15 9-9H8z"/></svg></button>
+    <button class="rond" id="b-sauter" data-k="Espace" aria-label="Sauter"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l14 15h-8v11H18V20h-8z"/><path d="M10 37h28v5H10z"/></svg></button>
+  </div>
+  <div id="h-arme"><span id="t-arme"></span><strong id="t-mun"></strong><em id="t-reserve"></em></div>
+  <div id="aide" role="status"></div>
+</div>
+<div id="annonce"><strong id="ann-gros"></strong><span id="ann-petit"></span></div>
+<div id="ordre"></div>
+<div id="decompte"></div>
+
+<!-- Accueil -->
+<section class="ecran" id="e-accueil">
+  <header><h1><span>DEFANS TÈ</span> <small>REBELYON ROBO</small></h1><p id="record"></p></header>
+  <div class="coin"><span class="solde or"></span><button id="b-video100" class="video" hidden>Vidéo : +100 $</button></div>
+  <div class="bas">
+    <div id="mondes"></div>
+    <div class="menu">
+      <button id="b-jouer" class="principal" data-premier>Commencer</button>
+      <div class="rang"><button id="b-boutique">Boutique</button><button id="b-missions">Missions</button><button id="b-scores">Scores</button><button id="b-reglages">Réglages</button></div>
+      <p class="mission-une">Mission : <span id="mission-une"></span></p>
+    </div>
+  </div>
+</section>
+
+<section class="ecran sombre" id="e-boutique">
+  <div class="panneau large">
+    <header><h2>Boutique</h2><span class="solde or"></span><button id="b-video100b" class="video" hidden>Vidéo : +100 $</button><button class="b-retour">Retour</button></header>
+    <p id="note-boutique" class="note" hidden>Ta partie t'attend, intacte. Les achats serviront dès la prochaine.</p>
+    <div class="onglets" role="tablist"><button class="onglet" role="tab" id="o-soldats" data-o="soldats" data-premier>Soldats</button><button class="onglet" role="tab" id="o-armes" data-o="armes">Armes</button><button class="onglet" role="tab" id="o-ameliorations" data-o="ameliorations">Améliorations</button></div>
+    <div id="articles" class="defile"></div>
+  </div>
+</section>
+
+<section class="ecran sombre" id="e-missions"><div class="panneau"><header><h2>Missions</h2><button class="b-retour" id="r-missions">Retour</button></header><div id="liste-missions" class="defile"></div><p class="note" id="carriere"></p></div></section>
+<section class="ecran sombre" id="e-scores"><div class="panneau"><header><h2>Meilleurs scores</h2><button class="b-retour" id="r-scores">Retour</button></header><ol id="liste-scores" class="defile"></ol></div></section>
+<section class="ecran sombre" id="e-reglages"><div class="panneau"><header><h2>Réglages</h2><button class="b-retour" id="r-reglages">Retour</button></header>
+  <div class="defile options">
+    <button id="b-musique" data-premier>Musique <span></span></button><button id="b-sons">Sons <span></span></button><button id="b-vibre">Vibrations <span></span></button><button id="b-qualite">Qualité d'image <span></span></button><button id="b-sensi">Sensibilité de la visée <span></span></button><button id="b-auto">Tactile : tir automatique sur la cible <span></span></button><button id="b-invy">Inverser la visée haut/bas <span></span></button><button id="b-ab">Manette : inverser A et B <span></span></button><button id="b-confid" hidden>Choix de confidentialité <span>Modifier</span></button><button id="b-effacer" class="danger">Effacer ma progression <span></span></button>
+  </div><p class="note" id="version"></p></div></section>
+
+<section class="ecran voilee" id="e-pause"><div class="panneau petit"><header><h2>Pause</h2><span class="solde or"></span></header><p id="pause-infos" class="note"></p>
+  <button id="b-reprendre" class="principal" data-premier>Reprendre</button>
+  <div class="rang"><button id="b-p-boutique">Boutique</button><button id="b-p-missions">Missions</button><button id="b-p-reglages">Réglages</button></div>
+  <div class="rang"><button id="b-recommencer">Recommencer</button><button id="b-quitter">Quitter</button></div></div></section>
+
+<section class="ecran voilee" id="e-continuer"><div class="panneau petit"><header><h2 id="chute-titre"></h2><span class="solde or"></span></header><p id="chute-info" class="note"></p>
+  <button id="b-cont-video" class="principal video" hidden>Continuer avec une vidéo</button><button id="b-cont-payer" class="principal">Continuer pour <span></span></button><button id="b-abandon" data-premier>Terminer la partie</button></div></section>
+
+<section class="ecran voilee" id="e-fin"><div class="panneau petit"><header><h2 id="fin-titre"></h2><span class="solde or"></span></header>
+  <p class="grand" id="fin-score"></p><div id="fin-stats"></div><button id="b-doubler" class="video" hidden>Doubler mes dollars avec une vidéo</button>
+  <button id="b-rejouer" class="principal" data-premier>Rejouer</button><div class="rang"><button id="b-f-boutique">Boutique</button><button id="b-f-accueil">Accueil</button></div></div></section>
+
+<div id="toast" role="status"></div>
+<div id="charge">Chargement du champ de bataille…</div>
+<div id="erreur" hidden></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/models.js"></script>
+<script src="js/game.js"></script>
+<script src="js/world.js"></script>
+<script src="js/gamepad.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
