@@ -270,8 +270,11 @@
     G.sur('tir', function (e) { A.jouer(C.armes[e.arme].son); });
     G.sur('degats', function (e) { if (!e.allie && !e.mort) A.jouer(e.critique ? 'critique' : 'touche'); });
     G.sur('arme', function () { A.jouer('recharge'); });
+    // Sons placés dans l'espace : gauche ou droite, plus faibles au loin
+    var LIEU = { explosion: 1, 'robot-detruit': 1, 'tir-robot': 1, 'tir-boss': 1, 'tir-allie': 1, 'tir-char': 1, missile: 1, onde: 1, rebond: 1 };
+    function lieu(o) { var p = G.joueur; if (!o || !isFinite(o.x) || !isFinite(o.z) || !p) return 0; var dx = o.x - p.x, dz = o.z - p.z, D = Math.hypot(dx, dz) || 1; return { vol: Math.max(0.12, 1 / (1 + D * 0.045)), pan: Math.max(-0.85, Math.min(0.85, (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / D * Math.min(1, D / 5))) }; }
     var s = { saut: 'saut', glisse: 'glisse', atterrit: 'pas', piece: 'piece', explosion: 'explosion', 'robot-detruit': 'robotMort', recharge: 'recharge', 'recharge-fin': 'rechargeFin', morsure: 'choc', vide: 'vide', 'tir-robot': 'tirRobot', 'tir-boss': 'tirBoss', onde: 'onde', missile: 'roquette', grenade: 'saut', rebond: 'pas', siffle: 'siffle', 'tir-allie': 'allie', 'tir-char': 'pompe' };
-    Object.keys(s).forEach(function (k) { G.sur(k, function () { A.jouer(s[k]); }); });
+    Object.keys(s).forEach(function (k) { G.sur(k, function (e) { A.jouer(s[k], LIEU[k] ? lieu(e && (e.r || e.a || e.char || e)) : 0); }); });
   }
 
   var dernier = 0, pasM = 0;

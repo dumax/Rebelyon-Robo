@@ -1,8 +1,8 @@
 /* Service worker : jeu complet hors ligne.
    À CHAQUE mise à jour du jeu, change VERSION : les joueurs recevront les nouveaux fichiers. */
-const VERSION = 'defans-te-2.0.1';
+const VERSION = 'defans-te-2.1.0';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'lib/three.min.js',
-  'js/config.js', 'js/save.js', 'js/audio.js', 'js/ads.js', 'js/leaderboard.js', 'js/models.js', 'js/game.js', 'js/world.js', 'js/gamepad.js', 'js/ui.js',
+  'js/config.js', 'js/save.js', 'js/audio.js', 'js/ads.js', 'js/leaderboard.js', 'js/models.js', 'js/game.js', 'js/effets.js', 'js/world.js', 'js/gamepad.js', 'js/ui.js',
   'icons/icone-192.png', 'icons/icone-512.png', 'icons/icone-masque-512.png'];
 
 self.addEventListener('install', e => {

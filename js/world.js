@@ -1,7 +1,7 @@
 /* world.js : rendu 3D à la première personne. Lit l'état de Game, ne modifie jamais les règles. */
 (function () {
   'use strict';
-  var DT = window.DT, T = window.THREE, C = DT.Config, G = DT.Game, MD = DT.Models;
+  var DT = window.DT, T = window.THREE, C = DT.Config, G = DT.Game, MD = DT.Models, FX = DT.Effets;
   if (!T) return;
   var W = DT.World = { pret: false, lunette: false }, scene, cam, rendu, soleil, hemi, ciel, eclairL, scV, camV, eclairV, flashV, porte;
   var temps = 0, secousse = 0, ralenti = 0, dpr = 1, mesure = { n: 0, t: 0 }, ombres = true, themeI = -1, largeur = 1, hauteur = 1, img = 0, chute = 0, fondu = 0;
@@ -62,7 +62,7 @@
     scV = new T.Scene(); camV = new T.PerspectiveCamera(48, 1, 0.01, 10); scV.add(camV); porte = new T.Group(); scV.add(porte);
     scV.hemi = new T.HemisphereLight('#dfe9f5', '#8a745a', 0.8); scV.sol = new T.DirectionalLight('#fff0d8', 2.6); scV.contre = new T.DirectionalLight('#a9c8ff', 0.6); scV.contre.position.set(2, 0.6, 1.5); scV.add(scV.hemi, scV.sol, scV.sol.target, scV.contre);
     eclairV = new T.PointLight('#ffb45a', 0, 2, 1.5); scV.add(eclairV); flashV = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: MD.texEclair(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); flashV.visible = false; scV.add(flashV);
-    environnement();
+    FX.init(rendu, scene, cam);
     ciel = new T.Mesh(new T.SphereGeometry(400, 40, 24), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); ciel.renderOrder = -10; scene.add(ciel);
     feu = new Nuage(520, true); fumee = new Nuage(420, false); instances();
     helico = MD.helico(); scene.add(helico);
@@ -72,30 +72,26 @@
     canvas.addEventListener('webglcontextrestored', environnement);
     W.pret = true;
   };
-  function environnement() { // petit studio de lumière pour les reflets métalliques
-    var s = new T.Scene(), g = new T.SphereGeometry(20, 24, 16), c = document.createElement('canvas'), x, d; c.width = 64; c.height = 128; x = c.getContext('2d'); d = x.createLinearGradient(0, 0, 0, 128);
-    d.addColorStop(0, '#c9d6e6'); d.addColorStop(0.4, '#a8a59c'); d.addColorStop(0.5, '#efd2a0'); d.addColorStop(0.56, '#6a5640'); d.addColorStop(1, '#3a2f25'); x.fillStyle = d; x.fillRect(0, 0, 64, 128); x.fillStyle = '#fff'; x.fillRect(8, 18, 10, 14); x.fillRect(38, 26, 6, 10);
-    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; s.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: t, side: T.BackSide })));
-    var p = new T.PMREMGenerator(rendu); scene.environment = scV.environment = p.fromScene(s, 0.02).texture; p.dispose();
-  }
+  var ciels = {}; // éclairage par image : une lumière par monde, tirée de son ciel
+  function environnement() { ciels = {}; if (themeI >= 0) { var i = themeI; themeI = -1; theme(i); } }
   W.taille = function () {
     largeur = window.innerWidth; hauteur = window.innerHeight; if (!largeur || !hauteur) return;
     rendu.setPixelRatio(dpr); rendu.setSize(largeur, hauteur, false); cam.aspect = camV.aspect = largeur / hauteur; cam.updateProjectionMatrix(); camV.fov = cam.aspect < 1 ? 62 : 46; camV.updateProjectionMatrix();
   };
   W.qualite = function () {
     var q = DT.Save.data.reglages.qualite, d = window.devicePixelRatio || 1;
-    dpr = q === 'basse' ? Math.min(d, 1) * 0.8 : Math.min(d, q === 'haute' ? C.rendu.dprMax : 1.6); ombres = q !== 'basse';
+    dpr = q === 'basse' ? Math.min(d, 1) * 0.8 : Math.min(d, q === 'haute' ? C.rendu.dprMax : 1.6); ombres = q !== 'basse'; FX.post = FX.reflets = ombres; mesure.dpr0 = dpr;
     soleil.castShadow = ombres; mesure.n = mesure.t = 0; mesure.auto = q === 'auto'; W.taille();
   };
   function adapter(dt) { // qualité automatique selon la fluidité mesurée
     if (!mesure.auto || dt > 0.2 || document.hidden) return; mesure.n++; mesure.t += dt; if (mesure.t < 2.5) return;
     var ips = mesure.n / mesure.t; mesure.n = mesure.t = 0;
-    if (ips < C.rendu.ipsCible - 6) { if (dpr > C.rendu.dprMin) { dpr = Math.max(C.rendu.dprMin, dpr * 0.82); W.taille(); } else if (ombres) { ombres = false; soleil.castShadow = false; } }
+    if (ips < C.rendu.ipsCible - 6) { if (ips < 32 && FX.post) FX.post = FX.reflets = false; else if (FX.reflets && C.mondes[themeI].mouille) FX.reflets = false; else if (dpr > Math.max(1, mesure.dpr0 * 0.66)) { dpr = Math.max(1, dpr * 0.82); W.taille(); } else if (FX.post) FX.post = FX.reflets = false; else if (dpr > C.rendu.dprMin) { dpr = Math.max(C.rendu.dprMin, dpr * 0.82); W.taille(); } else if (ombres) { ombres = false; soleil.castShadow = false; } }
   }
   function theme(i) {
     if (i === themeI) return; themeI = i; var M = C.mondes[i]; if (!cielTex[i]) cielTex[i] = MD.texCiel(i);
     ciel.material.map = cielTex[i]; ciel.material.needsUpdate = true; scene.fog.color.set(M.brume); scene.fog.far = M.brumeLoin; scene.fog.near = M.brumeLoin * 0.16;
-    soleil.color.set(M.soleil); soleil.intensity = M.soleilForce; hemi.intensity = M.ambiance * 0.62; hemi.color.set(M.ciel[1]).lerp(c3.set('#ffffff'), 0.4); hemi.groundColor.set(M.sol[0]); scV.sol.color.set(M.soleil); scV.sol.intensity = M.soleilForce; scV.hemi.color.copy(hemi.color); scV.hemi.groundColor.copy(hemi.groundColor);
+    soleil.color.set(M.soleil); soleil.intensity = M.soleilForce; if (!ciels[i]) ciels[i] = FX.lumiereDuCiel(cielTex[i], M); scene.environment = scV.environment = ciels[i]; FX.monde(M); hemi.intensity = M.ambiance * 0.42; hemi.color.set(M.ciel[1]).lerp(c3.set('#ffffff'), 0.4); hemi.groundColor.set(M.sol[0]); scV.sol.color.set(M.soleil); scV.sol.intensity = M.soleilForce; scV.hemi.color.copy(hemi.color); scV.hemi.groundColor.copy(hemi.groundColor);
   }
   function faireTerrain(i) { if (!terrains[i]) terrains[i] = MD.terrain(G.creerCarte(i)); return terrains[i]; }
   function poserMonde(i, carte) {
@@ -116,10 +112,10 @@
   function inst(g, m, n, sc) { var i = new T.InstancedMesh(g, m, n); i.frustumCulled = false; i.instanceMatrix.setUsage(T.DynamicDrawUsage); i.count = 0; (sc || scene).add(i); return i; }
   function additif(o) { return new T.MeshBasicMaterial(Object.assign({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }, o)); }
   function instances() {
-    iPieces = inst(MD.pieceGeo(), MD.matiere('metal').clone(), 90); iPieces.material.emissive = new T.Color('#7a4a00'); iPieces.material.emissiveIntensity = 0.55;
+    iPieces = inst(MD.pieceGeo(), MD.matiere('metal').clone(), 90); iPieces.material.emissive = new T.Color('#7a4a00'); iPieces.material.emissiveIntensity = 0.35; iPieces.material.metalness = 0.95; iPieces.material.roughness = 0.3;
     iBalles = inst(new T.BoxGeometry(1, 1, 1), additif({}), 80); iTirs = inst(new T.SphereGeometry(0.5, 8, 6), new T.MeshBasicMaterial({ toneMapped: false, fog: false }), 60); [iBalles, iTirs].forEach(function (i) { i.setColorAt(0, c3.set('#fff')); });
     iTrous = inst(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: MD.texTrou(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 1 }), 70);
-    iDouilles = inst(new T.CylinderGeometry(0.0062, 0.0068, 0.036, 10), new T.MeshStandardMaterial({ color: '#d9a546', metalness: 0.85, roughness: 0.28, envMapIntensity: 1.6 }), 14, scV);
+    iDouilles = inst(new T.CylinderGeometry(0.0062, 0.0068, 0.036, 10), new T.MeshStandardMaterial({ color: '#d9a546', metalness: 1, roughness: 0.2, envMapIntensity: 1.4 }), 14, scV);
     iDebris = inst(new T.BoxGeometry(1, 0.6, 0.8), new T.MeshStandardMaterial({ color: '#4d525b', metalness: 0.5, roughness: 0.5 }), 70); iDebris.castShadow = true;
     for (var k = 0; k < 3; k++) { var o = new T.Mesh(new T.CylinderGeometry(1, 1, 0.55, 64, 1, true), additif({ color: '#ff8a5a', side: T.DoubleSide, opacity: 0.8 })), r = new T.Mesh(new T.RingGeometry(0.94, 1, 64), additif({ color: '#ffb08a', side: T.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = -0.24; o.add(r); o.visible = false; scene.add(o); ondes.push(o); }
     for (k = 0; k < 8; k++) { var m = new T.Mesh(new T.RingGeometry(0.88, 1, 40), new T.MeshBasicMaterial({ color: '#ff3040', transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide })), n = new T.Mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({ color: '#ff3040', transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.add(n); m.userData.c = n; m.visible = false; scene.add(m); cibles.push(m); }
@@ -177,13 +173,18 @@
     G.sur('boss-pose', function (b) { secousse = 0.9; for (var i = 0; i < 26; i++) { var a = i / 26 * 6.3; fumee.ajoute({ x: b.x + Math.cos(a), y: 0.4, z: b.z + Math.sin(a), vx: Math.cos(a) * 9, vy: rnd(0.5, 2), vz: Math.sin(a) * 9, f: 2, t: 0, d: 1.5, s: 2.4, e: 1.4, c: rvb(C.mondes[themeI].sol[0]), a: 0.7, m: 1 }); } });
     G.sur('boss-vaincu', function (b) { for (var i = 0; i < 7; i++) (function (k) { setTimeout(function () { if (G.etat === 'course') boum(b.x + rnd(-2, 2), rnd(0.5, 5), b.z + rnd(-2, 2), 6 + k * 0.5); }, k * 130); })(i); ralenti = 0.7; suivantT = 2.2; });
   }
+  /* Poussière ou éclaboussures soulevées par les pas, les roues et les chenilles */
+  function sillage(x, z, k) {
+    var M = C.mondes[themeI], e = M.mouille === 1, i;
+    for (i = 0; i < 2; i++) fumee.ajoute({ x: x + rnd(-0.3, 0.3) * k, y: 0.12, z: z + rnd(-0.3, 0.3) * k, vx: rnd(-0.8, 0.8), vy: rnd(0.3, 0.9) * (e ? 1.6 : 1), vz: rnd(-0.8, 0.8), g: e ? 5 : 0, f: 1.5, t: 0, d: e ? 0.45 : rnd(0.7, 1.4), s: (e ? 0.3 : 0.55) * k, e: e ? 1.2 : 2.6, c: rvb(e ? '#a9a5b4' : M.sol[0]), a: e ? 0.4 : 0.42, m: 1 });
+  }
   function poussiere(n) { var p = G.joueur; for (var i = 0; i < n; i++) fumee.ajoute({ x: p.x + rnd(-0.6, 0.6), y: 0.1, z: p.z + rnd(-0.6, 0.6), vx: rnd(-2, 2), vy: rnd(0.3, 1.2), vz: rnd(-2, 2), f: 2, t: 0, d: 0.7, s: 0.8, e: 1, c: rvb(C.mondes[themeI].sol[0]), a: 0.4 }); }
   W.ecran = function (x, y, z) { v4.set(x, y, z).project(cam); return v4.z > 1 ? null : { x: (v4.x * 0.5 + 0.5) * largeur, y: (-v4.y * 0.5 + 0.5) * hauteur }; };
   /* Position d'un repère à l'écran, ramenée au bord s'il est hors champ. */
   W.repere = function (x, y, z, marge) { v4.set(x, y, z).project(cam); var der = v4.z > 1, a = v4.x * (der ? -1 : 1), b = v4.y * (der ? -1 : 1), m = Math.max(Math.abs(a) / (1 - marge / largeur * 2), Math.abs(b) / (1 - marge / hauteur * 2)), bord = der || m > 1; if (bord) { if (der && m < 0.001) b = -1; m = Math.max(Math.abs(a) / (1 - marge / largeur * 2), Math.abs(b) / (1 - marge / hauteur * 2)) || 1; a /= m; b /= m; } return { x: (a * 0.5 + 0.5) * largeur, y: (-b * 0.5 + 0.5) * hauteur, bord: bord, a: Math.atan2(-b * hauteur, a * largeur) }; };
 
   /* ================= Ambiance : colonnes de fumée, hélicoptère, poussière ================= */
-  var FEUX = [[17, 7.5, -41], [-42, 7, -24], [44, 7, 22]], feuT = 0;
+  var FEUX = [[17, 7.5, -41], [-42, 7, -24], [44, 7, 22]], feuT = 0, sonT = 0;
   function ambiance(dt) {
     feuT += dt; if (feuT > 0.085) {
       feuT = 0; FEUX.forEach(function (f, i) {
@@ -193,6 +194,7 @@
       });
     }
     var a = temps * 0.16 + 0.95, R = 42; helico.position.set(Math.cos(a) * R + 4, 17 + Math.sin(temps * 0.4) * 1.5, -Math.sin(a) * R - 6); helico.rotation.set(0.14, a, 0.16, 'YXZ'); helico.rotation.y = Math.atan2(-Math.sin(a), -Math.cos(a)); helico.userData.rotor.rotation.y = temps * 31; helico.userData.queue.rotation.x = temps * 40; helico.visible = themeI !== 3;
+    sonT -= dt || 0.016; if (sonT <= 0 && themeI >= 0) { sonT = 0.12; v3.copy(helico.position).sub(cam.position); var D = v3.length(), cote = (v3.x * Math.cos(cam.rotation.y) - v3.z * Math.sin(cam.rotation.y)) / D; DT.Audio.decor({ type: C.mondes[themeI].particules, actif: G.etat === 'course' || G.etat === 'accueil', dist: helico.visible ? D : 0, pan: cote }); }
   }
 
   /* ================= Boucle d'affichage ================= */
@@ -207,12 +209,12 @@
     var mort = G.etat === 'chute' || G.etat === 'fin'; chute = mort ? Math.min(1, chute + dtReel * 2.2) : 0; var bob = Math.min(1, p.vitesse / 6) * (p.sol ? 1 : 0) * (1 - vi * 0.7);
     cam.position.set(p.x + rnd(-1, 1) * secousse * 0.07, Math.max(0.3, p.y + p.yeux * (1 - chute * 0.8)) + Math.abs(Math.cos(V.pas)) * 0.035 * bob + rnd(-1, 1) * secousse * 0.06, p.z + rnd(-1, 1) * secousse * 0.07);
     cam.rotation.set(p.pitch * (1 - chute) + 0.2 * chute + rnd(-1, 1) * secousse * 0.012, p.yaw, Math.sin(V.pas) * 0.004 * bob + chute * 0.9 + (p.glisse > 0 ? 0.05 : 0)); cam.updateMatrixWorld(true);
-    majArme(dt);
+    majArme(dt); if (p.sol && p.sprint && Math.random() < dt * 7) sillage(p.x + Math.sin(p.yaw) * 0.5, p.z + Math.cos(p.yaw) * 0.5, 0.8);
     // Équipiers
     G.allies.forEach(function (al) { var g = afficher(al, 's-' + al.role, function () { var s = MD.soldat(al.role); MD.armer(s, al.role === 'snaype' ? 'sniper' : 'fusil'); return s; }); g.position.set(al.x, 0, al.z); g.rotation.set(0, al.yaw, 0); al.ph = (al.ph || 0) + al.vitesse * dt * 2.1; MD.animerSoldat(g, al.vitesse > 0.6 ? al.ph : temps * 8, al.vitesse > 0.6 ? 'cours' : 'repos', 0); g.userData.main.position.z = al.feu > 0 ? -0.26 : -0.3; });
     // Robots
     G.robots.forEach(function (r) {
-      var g = afficher(r, 'r-' + r.type, function () { return MD.robot(r.type); }); g.position.set(r.x, r.y, r.z); if (r.type !== 'drone') g.rotation.y = r.yaw; r.ph = (r.ph || 0) + dt * (0.25 + r.vitesse * (r.type === 'araignee' ? 0.22 : r.type === 'lourd' ? 0.75 : 0.6)); g.userData.anim(r.type === 'drone' ? r.t : r.ph, 4, Math.min(1, r.vitesse / 2)); if (r.type === 'drone') g.rotation.y = r.yaw; if (r.bond > 0) g.position.y += Math.sin(r.bond * 12) * 0.35;
+      var g = afficher(r, 'r-' + r.type, function () { return MD.robot(r.type); }); g.position.set(r.x, r.y, r.z); if (r.type !== 'drone') g.rotation.y = r.yaw; r.ph = (r.ph || 0) + dt * (0.25 + r.vitesse * (r.type === 'araignee' ? 0.22 : r.type === 'lourd' ? 0.75 : 0.6)); g.userData.anim(r.type === 'drone' ? r.t : r.ph, 4, Math.min(1, r.vitesse / 2)); if (r.type === 'drone') g.rotation.y = r.yaw; if (r.bond > 0) g.position.y += Math.sin(r.bond * 12) * 0.35; if (r.type !== 'drone' && r.vitesse > 1 && Math.random() < dt * (r.type === 'lourd' ? 12 : 6)) sillage(r.x, r.z, r.type === 'lourd' ? 1.5 : 1);
       g.userData.flash.emissiveIntensity = r.touche > 0 ? 0.09 : 0; if (r.vie < r.vieMax * 0.5 && Math.random() < dt * 10) etincelles(r.x, r.y + 0.9, r.z, 1, '#ffd060', 2.4, 0.1); if (r.vie < r.vieMax * 0.4 && Math.random() < dt * 5) fumee.ajoute({ x: r.x, y: r.y + 1, z: r.z, vx: 0, vy: 1.4, vz: 0, t: 0, d: 1.2, s: 0.6, e: 2, c: rvb('#2b2827'), a: 0.6, m: 1 });
       if (DT.UI && r.vie < r.vieMax && r.vie > 0) DT.UI.barre(W.ecran(r.x, r.y + (r.type === 'drone' ? 0.75 : C.robots[r.type].corps[0][0] + 0.45), r.z), r.vie / r.vieMax, r.voit || cam.position.distanceTo(g.position) < 14);
     });
@@ -243,10 +245,11 @@
     iDebris.count = n; iDebris.instanceMatrix.needsUpdate = true;
   }
   function fin(dt, dtReel, arme) {
-    secousse = Math.max(0, secousse - dtReel * 1.6); if (fondu > 0) fondu = Math.max(0, fondu - dtReel * 1.1); rendu.toneMappingExposure = 0.98 + fondu * fondu * 3.5;
+    FX.temps(temps, hauteur * dpr / (2 * Math.tan(cam.fov * Math.PI / 360))); secousse = Math.max(0, secousse - dtReel * 1.6); if (fondu > 0) fondu = Math.max(0, fondu - dtReel * 1.1); rendu.toneMappingExposure = 0.98 + fondu * fondu * 3.5;
     ciel.position.copy(cam.position); var L = C.mondes[themeI].soleilPos, pas = 54 / C.rendu.ombres * 16, cx = cam.position.x, cz = cam.position.z; cam.getWorldDirection(v3); cx = Math.round((cx + v3.x * 12) / pas) * pas; cz = Math.round((cz + v3.z * 12) / pas) * pas; soleil.target.position.set(cx, 0, cz); soleil.position.set(cx + L[0] * 1.5, L[1] * 1.5, cz + L[2] * 1.5);
     feu.maj(dt); fumee.maj(dt); feu.mat.uniforms.h.value = fumee.mat.uniforms.h.value = hauteur * dpr / (2 * Math.tan(cam.fov * Math.PI / 360));
-    if (ombres && img++ % 2 === 0) rendu.shadowMap.needsUpdate = true; rendu.clear(); rendu.render(scene, cam); W.info = [rendu.info.render.triangles, rendu.info.render.calls]; if (arme && porte.visible) { rendu.clearDepth(); rendu.render(scV, camV); }
+    if (ombres && img++ % 2 === 0) rendu.shadowMap.needsUpdate = true; FX.avant([terrain && terrain.userData.sol, iTrous]); rendu.clear(); rendu.render(scene, cam); W.info = [rendu.info.render.triangles, rendu.info.render.calls]; if (arme && porte.visible) { rendu.clearDepth(); rendu.render(scV, camV); }
+    FX.apres(C.mondes[themeI]);
   }
 
   /* Petites images des soldats et des armes pour la boutique (rendues une seule fois). */
@@ -256,7 +259,8 @@
     vignettes = {};
     try {
       var r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), s = new T.Scene(), k = new T.PerspectiveCamera(30, 1, 0.05, 50), l = new T.DirectionalLight('#fff4e0', 3), l2 = new T.DirectionalLight('#8fc4ff', 1.6), o;
-      r.setSize(256, 256); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.6; l.position.set(-3, 5, 4); l2.position.set(4, 2, -3); s.add(l, l2, new T.HemisphereLight('#dfeaff', '#8a7a66', 1.5));
+      r.setSize(256, 256); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8; l.position.set(-3, 5, 4); l2.position.set(4, 2, -3); s.add(l, l2, new T.HemisphereLight('#dfeaff', '#8a7a66', 1.5));
+      var st = new T.Scene(), pm = new T.PMREMGenerator(r); [['#6f8296', 0, 0, 0, 0], ['#ffffff', -6, 5, 5, 9], ['#9fc8ff', 7, 2, -3, 5], ['#ffd9a8', 0, 7, -2, 4]].forEach(function (a) { var q = new T.Mesh(a[4] ? new T.SphereGeometry(2.4, 10, 8) : new T.SphereGeometry(20, 16, 10), new T.MeshBasicMaterial({ color: new T.Color(a[0]).multiplyScalar(a[4] || 0.7), side: T.DoubleSide, toneMapped: false })); q.position.set(a[1], a[2], a[3]); st.add(q); }); s.environment = pm.fromScene(st, 0.02).texture;
       Object.keys(C.soldats).forEach(function (id) { o = MD.soldat(id); MD.armer(o, id === 'snaype' ? 'sniper' : 'fusil'); MD.animerSoldat(o, 0, 'repos', 0); o.rotation.y = Math.PI - 0.65; s.add(o); k.position.set(0, 1.45, 2.6); k.lookAt(0, 1.33, 0); r.render(s, k); vignettes[id] = r.domElement.toDataURL(); s.remove(o); });
       Object.keys(C.armes).forEach(function (id) { o = MD.arme(id, 1); s.add(o); var b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()), d = Math.max(t.z, t.y) * 0.92; k.position.set(c.x - d * 1.85, c.y + d * 0.3, c.z - d * 0.45); k.lookAt(c); r.render(s, k); vignettes[id] = r.domElement.toDataURL(); s.remove(o); });
       r.dispose(); if (r.forceContextLoss) r.forceContextLoss();

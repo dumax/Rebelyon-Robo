@@ -4,7 +4,7 @@
   var DT = (window.DT = window.DT || {});
 
   DT.Config = {
-    version: '2.0.1',
+    version: '2.1.0',
     titre: 'DEFANS TÈ: REBELYON ROBO',
 
     /* --- Déplacement et visée --- */
@@ -32,20 +32,20 @@
     /* --- Les 4 mondes : 3 vagues de robots, un boss, puis le trésor --- */
     mondes: [
       { id: 'desert', nom: 'Village du Désert', multVie: 1, vagues: [6, 8, 10], ensemble: 5,
-        ciel: ['#5d7894', '#a9b4b8', '#e6d2a6'], brume: '#d6c09a', brumeLoin: 180, sol: ['#ad8f68', '#947650'],
-        bati: ['#c9a876', '#b8965f', '#d6ba8c'], accent: '#ffc857', soleil: '#ffe2b0', soleilForce: 2.7, ambiance: 1.0, soleilPos: [-22, 30, 14],
+        ciel: ['#3f6699', '#a3aab0', '#f0c48c'], brume: '#d9b48a', brumeLoin: 170, sol: ['#ad8f68', '#947650'],
+        bati: ['#c9a876', '#b8965f', '#d6ba8c'], accent: '#ffc857', soleil: '#ffc98c', soleilForce: 3.4, ambiance: 1.0, soleilPos: [-26, 14, -17], particules: 'sable', eclat: 1,
         boss: { nom: 'TITAN VIOLET', couleur: '#5d3a9c', lueur: '#c07bff', vie: 2200 }, tresor: 'plasma', tempo: 100, tonique: 40 },
       { id: 'ville', nom: 'Ville Détruite', multVie: 1.3, vagues: [8, 10, 12], ensemble: 6,
-        ciel: ['#46505e', '#8d8f90', '#c4a98a'], brume: '#a39483', brumeLoin: 130, sol: ['#5b5a59', '#47474a'],
-        bati: ['#8b857b', '#736d66', '#9a8d7f'], accent: '#6fd3ff', soleil: '#ffd2a0', soleilForce: 2.5, ambiance: 0.95, soleilPos: [20, 26, 16],
+        ciel: ['#1c2a4c', '#4d5a80', '#e8a06c'], brume: '#6f6a7c', brumeLoin: 120, sol: ['#4d4c4e', '#3c3c40'],
+        bati: ['#8b857b', '#736d66', '#9a8d7f'], accent: '#6fd3ff', soleil: '#ff9e5c', soleilForce: 2.4, ambiance: 1.5, soleilPos: [22, 11, -22], particules: 'pluie', eclat: 1, mouille: 1,
         boss: { nom: 'GÉNÉRAL ACIER', couleur: '#7d2a27', lueur: '#ff5a3c', vie: 3200 }, tresor: 'titan', tempo: 106, tonique: 43 },
       { id: 'base', nom: 'Base Militaire', multVie: 1.65, vagues: [9, 12, 14], ensemble: 7,
-        ciel: ['#4c6a80', '#a9b8b4', '#d8d6bd'], brume: '#a8b3a4', brumeLoin: 140, sol: ['#77766a', '#5d6152'],
-        bati: ['#68725a', '#58624e', '#7c8168'], accent: '#a5e887', soleil: '#fff0d0', soleilForce: 2.7, ambiance: 1.0, soleilPos: [-18, 28, -12],
+        ciel: ['#416a90', '#9db5bf', '#dcd8bc'], brume: '#a8b3a4', brumeLoin: 140, sol: ['#77766a', '#5d6152'],
+        bati: ['#68725a', '#58624e', '#7c8168'], accent: '#a5e887', soleil: '#fff0d0', soleilForce: 2.7, ambiance: 1.0, soleilPos: [-24, 18, -20], particules: 'sable', eclat: 0.8,
         boss: { nom: 'SCORPION SOLAIRE', couleur: '#a56a16', lueur: '#ffd34d', vie: 4400 }, tresor: 'rail', tempo: 114, tonique: 45 },
       { id: 'usine', nom: 'Usine des Robots', multVie: 2.05, vagues: [10, 14, 16], ensemble: 8,
-        ciel: ['#1b1f2c', '#5b3a3c', '#a8583f'], brume: '#5a3f3e', brumeLoin: 105, sol: ['#4c4d53', '#3a3c43'],
-        bati: ['#565a66', '#474a55', '#655c5c'], accent: '#ff7a5c', soleil: '#ffb48a', soleilForce: 2.2, ambiance: 1.1, soleilPos: [16, 24, -18],
+        ciel: ['#151a2a', '#3a3a4c', '#c0693f'], brume: '#4b4248', brumeLoin: 105, sol: ['#4c4d53', '#3a3c43'],
+        bati: ['#565a66', '#474a55', '#655c5c'], accent: '#ff7a5c', soleil: '#ffb48a', soleilForce: 2.2, ambiance: 1.7, soleilPos: [20, 12, -22], particules: 'braises', eclat: 1, mouille: 0.55,
         boss: { nom: 'CERVEAU MAÎTRE', couleur: '#262b3c', lueur: '#ff2f5f', vie: 5800 }, tresor: 'soleil', tempo: 122, tonique: 38 }
     ],
 
